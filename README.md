@@ -14,12 +14,12 @@ An end-to-end data engineering project built on the [Fitbit Fitness Tracker data
 
 | Stage | Tooling |
 |---|---|
-| Data acquisition and preparation | Python, VS Code or PyCharm |
-| Core relational store | MySQL (or PostgreSQL) |
-| Cloud warehousing and lakehouse | Azure Databricks |
-| Packaging and deployment | Docker |
-| CI/CD and testing | GitHub Actions (hosted; no local installation required) |
-| Interactive delivery | To be determined |
+| Data Acquisition and Preparation | Python |
+| Core Relational Store | MySQL |
+| Cloud Warehousing and Lakehouse | Azure Databricks |
+| Packaging and Deployment | Docker Containers |
+| CI/CD and Testing | GitHub Actions |
+| Interactive delivery | Streamlit |
 
 ## Prerequisites
 
