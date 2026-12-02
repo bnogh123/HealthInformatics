@@ -4,6 +4,7 @@ from datetime import datetime
 from pathlib import Path
 import kagglehub
 import pandas as pd
+from kagglehub.exceptions import KaggleApiHTTPError
 
 KAGGLE_DATASET = "arashnic/fitbit"
 OUTPUT_DIR = Path("ingested_data")
@@ -20,38 +21,55 @@ def to_iso(d):
     return datetime.strptime(d, "%m.%d.%y").strftime("%Y-%m-%d")
 
 def main():
-    folder = Path(kagglehub.dataset_download(KAGGLE_DATASET))
+    try:
+        folder = Path(kagglehub.dataset_download(KAGGLE_DATASET))
+    except KaggleApiHTTPError:
+        print("Writer error: Please contact students for further instructions. Possible token error or other authentication error")
+    except TypeError:
+        print("Attempting to access internal folder")
+    except ModuleNotFoundError:
+        print("Kaggle module not found: Please run 'pip install kagglehub' on your laptop")
+    except Exception as e:
+        print(e)
+        traceback.print_exc()
 
-    jobs, skipped = [], []
-    for f in sorted(folder.rglob("*.csv")):
-        dates = find_dates(f)
-        if dates is None:
-            skipped.append(f)
-        else:
-            jobs.append((f, *dates))
+    print("Kaggle Ingestion Complete!")
 
-    starts = sorted({to_iso(s) for _, s, _ in jobs})
-    session_of = {s: i + 1 for i, s in enumerate(starts)}
+    try:
+        session_df = pd.DataFrame(columns=['sessionID', 'start_date', 'end_date'])
+        participant_df = pd.DataFrame(columns=['Id'])
 
-    OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+        for f in sorted(folder.rglob("*.csv")):
+            file_name = f.name 
+            dates_folder = f.parent.name
 
-    done = 0
-    for f, start, end in jobs:
-        try:
+            dates = re.findall(r"\d+\.\d+\.\d+", dates_folder)
+            if len(dates) < 2:
+                raise ValueError("Dates are not valid.")
+
             df = pd.read_csv(f, encoding="cp1252")
-            df["date_collected_start"] = to_iso(start)
-            df["date_collected_end"] = to_iso(end)
-            out = OUTPUT_DIR / f"s{session_of[to_iso(start)]}_{f.name}"
-            df.to_csv(out, index=False)
-            done += 1
-        except Exception as e:
-            print(f"Failed on {f}: {e}")
-            traceback.print_exc()
+            date_collected_start = to_iso(dates[0])
+            date_collected_end = to_iso(dates[1])
+            session_num = 1 if dates[0] == "3.12.16" else 2
+            df['session'] = session_num
+            if session_num not in session_df['sessionID'].values:
+                new_row = {'sessionID': session_num, 'start_date': date_collected_start, 'end_date': date_collected_end}
+                session_df.loc[len(session_df)] = new_row
+            new_participant_ids = df[~df['Id'].isin(participant_df['Id'])][['Id']].drop_duplicates()
+            participant_df = pd.concat([participant_df, new_participant_ids], ignore_index=True)
+            output_path = Path("ingested_data_1") / f"s{session_num}_{file_name}"
+            output_path.parent.mkdir(parents=True, exist_ok=True)
+            df.to_csv(output_path, index=False)
+        output_path = Path("ingested_data_1") / "session"
+        session_df.to_csv(output_path, index=False)
+    except KeyError:
+        traceback.print_exc()
+        raise KeyError("Dictionary assignment incorrect")
+    except Exception as e:
+        print(e)
+        traceback.print_exc()
 
-    print(f"Wrote {done}/{len(jobs)} files to {OUTPUT_DIR.resolve()}")
-    for f in skipped:
-        print(f"Skipped (no two dates in folder names): {f}")
-
+    print("DataFrame Ingestion Complete!")
 
 if __name__ == "__main__":
     main()
