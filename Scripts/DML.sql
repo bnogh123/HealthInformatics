@@ -1,22 +1,33 @@
 -- =====================================================================
 -- Fitbit (Kaggle arashnic/fitbit)  --  DML.sql  (MySQL 8.0)
--- Data Manipulation Script: loads the cleaned CSVs in ingested_data/ into the
--- schema built by DDL.sql, then runs validation, aggregation and window-function
--- queries.  RUN DDL.sql FIRST.
+-- Data Manipulation Script: loads the cleaned CSVs in ingested_data_1/ into the
+-- schema built by DDL_3NF.sql, then runs validation, aggregation and window-function
+-- queries.  RUN DDL_3NF.sql FIRST.
 --
 -- BEFORE RUNNING
 --  1. Run Localized_Ingestion.py / Automated_Ingestion.py, then `EDA.py clean`.
---     Files must be named  s<session>_<name>.csv  (e.g. s1_dailyActivity_merged.csv).
---  2. Find/replace '/home/yoshi/Downloads/HealthInformatics-main/ingested_data' with the
---     absolute path of your own ingested_data folder (LOAD DATA needs a literal path).
---  3. LOCAL INFILE must be enabled on BOTH sides:
+--     Files must be named  s<session>_<name>.csv  (e.g. s1_dailyActivity_merged.csv)
+--     and sit in  HealthInformatics/ingested_data_1/.
+--  2. Paths are RELATIVE ('ingested_data_1/...'): start the mysql client from the
+--     HealthInformatics folder (the working directory), e.g.
+--         cd /path/to/HealthInformatics
+--         mysql --local-infile=1 -u <user> -p < DDL_3NF.sql
+--         mysql --local-infile=1 -u <user> -p < DML.sql
+--     (or `SOURCE DML.sql;` from inside that same session). MySQL Workbench has no
+--     reliable working directory: there, find/replace 'ingested_data_1/' with the
+--     absolute path of the folder, ending in '/'.
+--  3.  INFILE must be enabled on BOTH sides:
 --       server :  SET GLOBAL local_infile = 1;          (needs admin rights)
---       Workbench: Manage Server Connections > your connection > Advanced >
---                  "Others" box:  OPT_LOCAL_INFILE=1    (then reconnect)
+--       client :  mysql --local-infile=1   /  Workbench: Manage Server Connections >
+--                 your connection > Advanced > "Others" box: OPT_LOCAL_INFILE=1
 --  4. Extra trailing CSV columns (date_collected_start/end, session, session_id)
 --     are ignored on purpose: session_id comes from the file prefix (s1_/s2_).
 --  5. Line endings are assumed to be '\n' (Linux/macOS). On Windows change the
 --     LINES TERMINATED BY clauses to '\r\n'.
+--  6. Written for the 3NF schema (DDL_3NF.sql): primary keys no longer include
+--     session_id, and AverageIntensity / WeightPounds are not stored (they are
+--     read into @skip_* variables so the CSV columns still line up). Rows that
+--     appear in both folders are kept once, with session_id = 1 (loaded first).
 --
 -- Loads use IGNORE INTO so exact duplicate rows (e.g. minuteSleep) are skipped
 -- instead of aborting on the primary key. Verify with the row counts in Part 2.
@@ -35,35 +46,35 @@ SET SESSION sql_mode = REPLACE(@@sql_mode, 'NO_ZERO_DATE', '');
 -- ---------------------------------------------------------------------
 -- 1a. Participant (parent of every FK) -- must be loaded first
 -- ---------------------------------------------------------------------
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_dailyActivity_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_dailyActivity_merged.csv'
 IGNORE INTO TABLE Participant
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES
 (Id);
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_dailyActivity_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_dailyActivity_merged.csv'
 IGNORE INTO TABLE Participant
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES
 (Id);
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_sleepDay_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_sleepDay_merged.csv'
 IGNORE INTO TABLE Participant
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES
 (Id);
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_weightLogInfo_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_weightLogInfo_merged.csv'
 IGNORE INTO TABLE Participant
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
 IGNORE 1 LINES
 (Id);
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_weightLogInfo_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_weightLogInfo_merged.csv'
 IGNORE INTO TABLE Participant
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
 LINES TERMINATED BY '\n'
@@ -75,7 +86,7 @@ IGNORE 1 LINES
 --     session 1 = 2016-03-12..2016-04-12, session 2 = 2016-04-12..2016-05-12
 -- ---------------------------------------------------------------------
 -- DailyActivity
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_dailyActivity_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_dailyActivity_merged.csv'
 IGNORE INTO TABLE DailyActivity
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -102,7 +113,7 @@ SET
     ActivityDate = IF(@v LIKE '%/%', STR_TO_DATE(SUBSTRING_INDEX(@v, ' ', 1), '%m/%d/%Y'), SUBSTRING_INDEX(@v, ' ', 1)),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_dailyActivity_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_dailyActivity_merged.csv'
 IGNORE INTO TABLE DailyActivity
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -130,7 +141,7 @@ SET
     session_id = 2;
 
 -- DailyCalories
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_dailyCalories_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_dailyCalories_merged.csv'
 IGNORE INTO TABLE DailyCalories
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -146,7 +157,7 @@ SET
     session_id = 2;
 
 -- DailyIntensities
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_dailyIntensities_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_dailyIntensities_merged.csv'
 IGNORE INTO TABLE DailyIntensities
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -169,7 +180,7 @@ SET
     session_id = 2;
 
 -- DailySteps
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_dailySteps_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_dailySteps_merged.csv'
 IGNORE INTO TABLE DailySteps
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -185,7 +196,7 @@ SET
     session_id = 2;
 
 -- SleepDay
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_sleepDay_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_sleepDay_merged.csv'
 IGNORE INTO TABLE SleepDay
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -203,7 +214,7 @@ SET
     session_id = 2;
 
 -- HeartrateSeconds
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_heartrate_seconds_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_heartrate_seconds_merged.csv'
 IGNORE INTO TABLE HeartrateSeconds
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -218,7 +229,7 @@ SET
     `Time` = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_heartrate_seconds_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_heartrate_seconds_merged.csv'
 IGNORE INTO TABLE HeartrateSeconds
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -234,7 +245,7 @@ SET
     session_id = 2;
 
 -- HourlyCalories
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_hourlyCalories_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_hourlyCalories_merged.csv'
 IGNORE INTO TABLE HourlyCalories
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -249,7 +260,7 @@ SET
     ActivityHour = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_hourlyCalories_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_hourlyCalories_merged.csv'
 IGNORE INTO TABLE HourlyCalories
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -265,7 +276,7 @@ SET
     session_id = 2;
 
 -- HourlyIntensities
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_hourlyIntensities_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_hourlyIntensities_merged.csv'
 IGNORE INTO TABLE HourlyIntensities
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -275,13 +286,13 @@ IGNORE 1 LINES
     Id,
     @v,
     TotalIntensity,
-    AverageIntensity
+    @skip_avg_intensity   -- derived (TotalIntensity / 60); not stored in 3NF schema
 )
 SET
     ActivityHour = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_hourlyIntensities_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_hourlyIntensities_merged.csv'
 IGNORE INTO TABLE HourlyIntensities
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -291,14 +302,14 @@ IGNORE 1 LINES
     Id,
     @v,
     TotalIntensity,
-    AverageIntensity
+    @skip_avg_intensity   -- derived (TotalIntensity / 60); not stored in 3NF schema
 )
 SET
     ActivityHour = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 2;
 
 -- HourlySteps
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_hourlySteps_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_hourlySteps_merged.csv'
 IGNORE INTO TABLE HourlySteps
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -313,7 +324,7 @@ SET
     ActivityHour = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_hourlySteps_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_hourlySteps_merged.csv'
 IGNORE INTO TABLE HourlySteps
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -329,7 +340,7 @@ SET
     session_id = 2;
 
 -- MinuteCaloriesNarrow
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_minuteCaloriesNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_minuteCaloriesNarrow_merged.csv'
 IGNORE INTO TABLE MinuteCaloriesNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -344,7 +355,7 @@ SET
     ActivityMinute = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_minuteCaloriesNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_minuteCaloriesNarrow_merged.csv'
 IGNORE INTO TABLE MinuteCaloriesNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -360,7 +371,7 @@ SET
     session_id = 2;
 
 -- MinuteIntensitiesNarrow
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_minuteIntensitiesNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_minuteIntensitiesNarrow_merged.csv'
 IGNORE INTO TABLE MinuteIntensitiesNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -375,7 +386,7 @@ SET
     ActivityMinute = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_minuteIntensitiesNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_minuteIntensitiesNarrow_merged.csv'
 IGNORE INTO TABLE MinuteIntensitiesNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -391,7 +402,7 @@ SET
     session_id = 2;
 
 -- MinuteMETsNarrow
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_minuteMETsNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_minuteMETsNarrow_merged.csv'
 IGNORE INTO TABLE MinuteMETsNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -406,7 +417,7 @@ SET
     ActivityMinute = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_minuteMETsNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_minuteMETsNarrow_merged.csv'
 IGNORE INTO TABLE MinuteMETsNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -422,7 +433,7 @@ SET
     session_id = 2;
 
 -- MinuteStepsNarrow
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_minuteStepsNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_minuteStepsNarrow_merged.csv'
 IGNORE INTO TABLE MinuteStepsNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -437,7 +448,7 @@ SET
     ActivityMinute = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_minuteStepsNarrow_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_minuteStepsNarrow_merged.csv'
 IGNORE INTO TABLE MinuteStepsNarrow
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -453,7 +464,7 @@ SET
     session_id = 2;
 
 -- MinuteSleep
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_minuteSleep_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_minuteSleep_merged.csv'
 IGNORE INTO TABLE MinuteSleep
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -469,7 +480,7 @@ SET
     `date` = IF(@v LIKE '%/%', STR_TO_DATE(@v, '%m/%d/%Y %I:%i:%s %p'), @v),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_minuteSleep_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_minuteSleep_merged.csv'
 IGNORE INTO TABLE MinuteSleep
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -486,7 +497,7 @@ SET
     session_id = 2;
 
 -- WeightLogInfo
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s1_weightLogInfo_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s1_weightLogInfo_merged.csv'
 IGNORE INTO TABLE WeightLogInfo
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -496,7 +507,7 @@ IGNORE 1 LINES
     Id,
     @v,
     WeightKg,
-    WeightPounds,
+    @skip_weight_lbs,     -- derived from WeightKg; not stored in 3NF schema
     BMI,
     @m,
     LogId
@@ -506,7 +517,7 @@ SET
     IsManualReport = (@m IN ('True','true','TRUE','1')),
     session_id = 1;
 
-LOAD DATA LOCAL INFILE '/home/yoshi/Downloads/HealthInformatics-main/ingested_data/s2_weightLogInfo_merged.csv'
+LOAD DATA  INFILE 'ingested_data_1/s2_weightLogInfo_merged.csv'
 IGNORE INTO TABLE WeightLogInfo
 CHARACTER SET utf8mb4
 FIELDS TERMINATED BY ',' OPTIONALLY ENCLOSED BY '"'
@@ -516,7 +527,7 @@ IGNORE 1 LINES
     Id,
     @v,
     WeightKg,
-    WeightPounds,
+    @skip_weight_lbs,     -- derived from WeightKg; not stored in 3NF schema
     BMI,
     @m,
     LogId
@@ -564,9 +575,10 @@ UNION ALL SELECT 'MinuteSleep', COUNT(*) FROM MinuteSleep h LEFT JOIN Participan
 UNION ALL SELECT 'DailyActivity', COUNT(*) FROM DailyActivity h LEFT JOIN Participant p USING (Id) WHERE p.Id IS NULL;
 
 -- 2d. Daily* tables duplicate DailyActivity columns (DDL note): mismatches should be 0
+--     (joined on Id + day only: session_id is no longer part of the key)
 SELECT COUNT(*) AS step_mismatches
 FROM DailySteps ds
-JOIN DailyActivity da ON da.Id = ds.Id AND da.ActivityDate = ds.ActivityDay AND da.session_id = ds.session_id
+JOIN DailyActivity da ON da.Id = ds.Id AND da.ActivityDate = ds.ActivityDay
 WHERE da.TotalSteps <> ds.StepTotal;
 
 -- =====================================================================
@@ -638,7 +650,7 @@ SELECT s.Id,
        ROUND(AVG(s.TotalMinutesAsleep / s.TotalTimeInBed) * 100, 1) AS sleep_efficiency_pct,
        ROUND(AVG(a.TotalSteps))                                  AS avg_steps
 FROM SleepDay s
-JOIN DailyActivity a ON a.Id = s.Id AND a.ActivityDate = s.SleepDay AND a.session_id = s.session_id
+JOIN DailyActivity a ON a.Id = s.Id AND a.ActivityDate = s.SleepDay
 GROUP BY s.Id
 ORDER BY sleep_efficiency_pct DESC;
 
