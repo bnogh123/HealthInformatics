@@ -57,9 +57,11 @@ python Scripts/Automated_Ingestion.py
 
 Upon completion, an `ingested_data_1/` directory containing the processed source files will exist in the repository root.
 
+Now, proceed to [Step 4 - Cleaning the Dataset](#4-clean-the-dataset).
+
 ## Data Acquisition and Preparation - Localized Ingestion
 
-If you would like to download the dataset from Kaggle step-by-step, proceed through these steps. If you have already performed automated ingestion, please skip to [Step 4 - Cleaning the Dataset](#clean-the-dataset).
+If you would like to download the dataset from Kaggle step-by-step, proceed through these steps. If you have already performed automated ingestion, please skip to [Step 4 - Cleaning the Dataset](#4-clean-the-dataset).
 
 ### 1. Obtain the Dataset
 
@@ -91,7 +93,7 @@ python Scripts/EDA.py clean
 
 ### 5. Run Exploratory Data Analysis
 
-After cleaning is complete, run the profiling routines (record counts, schema documentation, and null analysis):
+After cleaning is complete, run the profiling routines (record counts, schema documentation, null analysis, and statistical anomalies):
 
 ```bash
 python Scripts/EDA.py eda
