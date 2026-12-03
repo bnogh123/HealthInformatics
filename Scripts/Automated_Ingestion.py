@@ -24,14 +24,17 @@ def main():
     try:
         folder = Path(kagglehub.dataset_download(KAGGLE_DATASET))
     except KaggleApiHTTPError:
-        print("Writer error: Please contact students for further instructions. Possible token error or other authentication error")
+        raise KaggleApiHTTPError("Writer error: Please contact students for further instructions. Possible token error or other authentication error")
     except TypeError:
-        print("Attempting to access internal folder")
+        raise TypeError("Attempting to access internal folder")
     except ModuleNotFoundError:
-        print("Kaggle module not found: Please run 'pip install kagglehub' on your laptop")
+        raise ModuleNotFoundError("Kaggle module not found: Please run 'pip install kagglehub' on your laptop")
+    except NameError:
+        raise NameError("Kaggle Download failed!")
     except Exception as e:
-        print(e)
-        traceback.print_exc()
+        #print(e)
+        #traceback.print_exc()
+        raise Exception
 
     print("Kaggle Ingestion Complete!")
 

@@ -8,7 +8,7 @@ from pathlib import Path
 import os
 import argparse
 
-folder_path = Path("ingested_data/")
+folder_path = Path("ingested_data_1/")
 
 def parse():
     parser = argparse.ArgumentParser(description="Process some files.")
@@ -38,9 +38,13 @@ def schema_documentation_null_analysis():
 
 def deduplication():
     # minuteSleep has 525 exact duplicate rows, so you need drop_duplicates() in Ingestion.py or the PK will reject them
-    df1 = pd.read_csv('ingested_data/minuteSleep')
+    df1 = pd.read_csv('ingested_data_1/s1_minuteSleep_merged.csv')
     df1 = df1.drop_duplicates()
-    df1.to_csv('ingested_data/minuteSleep', index=False)
+    df1.to_csv('ingested_data_1/s1_minuteSleep_merged.csv', index=False)
+    df2 = pd.read_csv('ingested_data_1/s2_minuteSleep_merged.csv')
+    df2 = df1.drop_duplicates()
+    df2.to_csv('ingested_data_1/s2_minuteSleep_merged.csv', index=False)
+    
 
 # type casting
 # 1. To DATETIME: hourly* files + wide files --> ActivityHour
@@ -53,20 +57,20 @@ def deduplication():
 # 8. to date: sleepDay.SleepDay
 # 9. to boolean: weightLogInfo.IsManualReport
 def type_casting():
-    df = pd.read_csv("ingested_data/s1_weightLogInfo_merged.csv", dtype={"IsManualReport": bool})
-    df.to_csv("ingested_data/s1_weightLogInfo_merged.csv", index=False)
+    df = pd.read_csv("ingested_data_1/s1_weightLogInfo_merged.csv", dtype={"IsManualReport": bool})
+    df.to_csv("ingested_data_1/s1_weightLogInfo_merged.csv", index=False)
 
 
 # imputation strategies
 # drop the fat column in both s1 and s2 -- its not necessary when there are only four collected values in total
 # it's most likely missing MNAR, so we could also replace the null values with a "missingness" value or perform sensitivity analysis
 def imputation():
-    df1 = pd.read_csv('ingested_data/s1_weightLogInfo_merged.csv')
-    df2 = pd.read_csv('ingested_data/s2_weightLogInfo_merged.csv')
+    df1 = pd.read_csv('ingested_data_1/s1_weightLogInfo_merged.csv')
+    df2 = pd.read_csv('ingested_data_1/s2_weightLogInfo_merged.csv')
     df1 = df1.drop(columns=['Fat'], errors="ignore")
     df2 = df2.drop(columns=['Fat'], errors="ignore")
-    df1.to_csv('ingested_data/s1_weightLogInfo_merged.csv', index=False)
-    df2.to_csv('ingested_data/s2_weightLogInfo_merged.csv', index=False)
+    df1.to_csv('ingested_data_1/s1_weightLogInfo_merged.csv', index=False)
+    df2.to_csv('ingested_data_1/s2_weightLogInfo_merged.csv', index=False)
 
 def merge_wide_narrow(narrow_path, wide_path, value_col):
     # narrow: Id, ActivityMinute, <value_col>
@@ -85,14 +89,14 @@ def merge_wide_narrow(narrow_path, wide_path, value_col):
     return (pd.concat([narrow, long], ignore_index=True).drop_duplicates(["Id", "ActivityMinute"]).sort_values(["Id", "ActivityMinute"], ignore_index=True))
 
 def merge_all():
-    calories = merge_wide_narrow("minuteCaloriesNarrow_merged.csv", "minuteCaloriesWide_merged.csv", "Calories")
-    intensities = merge_wide_narrow("minuteIntensitiesNarrow_merged.csv", "minuteIntensitiesWide_merged.csv", "Intensity")
-    steps = merge_wide_narrow("minuteStepsNarrow_merged.csv", "minuteStepsWide_merged.csv", "Steps")
+    calories = merge_wide_narrow("s2_minuteCaloriesNarrow_merged.csv", "s2_minuteCaloriesWide_merged.csv", "Calories")
+    intensities = merge_wide_narrow("s2_minuteIntensitiesNarrow_merged.csv", "s2_minuteIntensitiesWide_merged.csv", "Intensity")
+    steps = merge_wide_narrow("s2_minuteStepsNarrow_merged.csv", "s2_minuteStepsWide_merged.csv", "Steps")
     for df in (calories, intensities, steps):
         df["session_id"] = 2
-    calories.to_csv("ingested_data/minuteCaloriesNarrow_merged.csv", index=False)
-    intensities.to_csv("ingested_data/minuteIntensitiesNarrow_merged.csv", index=False)
-    steps.to_csv("ingested_data/minuteStepsNarrow_merged.csv", index=False)
+    calories.to_csv("ingested_data_1/s2_minuteCaloriesNarrow_merged.csv", index=False)
+    intensities.to_csv("ingested_data_1/s2_minuteIntensitiesNarrow_merged.csv", index=False)
+    steps.to_csv("ingested_data_1/s2_minuteStepsNarrow_merged.csv", index=False)
 
 
 # statistical anomalies
