@@ -51,7 +51,7 @@ def main():
                 print(f"Skipping {file_name}: dates are not valid in folder '{dates_folder}'")
                 continue
 
-             try:
+            try:
                 df = pd.read_csv(f, encoding="cp1252")
             except pd.errors.EmptyDataError:
                 print(f"Skipping {file_name}: file is empty")

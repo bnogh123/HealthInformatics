@@ -1,0 +1,8 @@
+__pycache__/
+.pytest_cache/
+Scripts/ingested_data/
+ingested_data_1/
+Scripts/ingested_data_1/
+eda_output/
+Scripts/eda_output/
+ingestion.log
