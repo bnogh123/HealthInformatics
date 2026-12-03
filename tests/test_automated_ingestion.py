@@ -1,5 +1,5 @@
 # unit tests for Scripts/Automated_Ingestion.py
-# the Kaggle download is faked, so these run offline with tiny made-up files
+
 
 import pandas as pd
 import pytest
@@ -8,7 +8,7 @@ from kagglehub.exceptions import KaggleApiHTTPError
 import Automated_Ingestion as ingestion
 
 OUT = "ingested_data_1"
-# same folder layout as the real Kaggle download
+
 S1 = "mturkfitbit_export_3.12.16-4.11.16/Fitabase Data 3.12.16-4.11.16"
 S2 = "mturkfitbit_export_4.12.16-5.12.16/Fitabase Data 4.12.16-5.12.16"
 DAILY_ROWS = [{"Id": 1, "ActivityDate": "4/12/2016", "TotalSteps": 5000, "Calories": 1800},
