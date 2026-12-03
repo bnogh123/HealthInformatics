@@ -48,9 +48,14 @@ def main():
 
             dates = re.findall(r"\d+\.\d+\.\d+", dates_folder)
             if len(dates) < 2:
-                raise ValueError("Dates are not valid.")
+                print(f"Skipping {file_name}: dates are not valid in folder '{dates_folder}'")
+                continue
 
-            df = pd.read_csv(f, encoding="cp1252")
+             try:
+                df = pd.read_csv(f, encoding="cp1252")
+            except pd.errors.EmptyDataError:
+                print(f"Skipping {file_name}: file is empty")
+                continue
             date_collected_start = to_iso(dates[0])
             date_collected_end = to_iso(dates[1])
             session_num = 1 if dates[0] == "3.12.16" else 2
