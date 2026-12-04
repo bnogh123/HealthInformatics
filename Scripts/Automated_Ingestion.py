@@ -24,18 +24,10 @@ def to_iso(d):
 def main():
     try:
         folder = Path(kagglehub.dataset_download(KAGGLE_DATASET))
-    except KaggleApiHTTPError:
-        raise KaggleApiHTTPError("Writer error: Please contact students for further instructions. Possible token error or other authentication error")
-    except TypeError:
-        raise TypeError("Attempting to access internal folder")
-    except ModuleNotFoundError:
-        raise ModuleNotFoundError("Kaggle module not found: Please run 'pip install kagglehub' on your laptop")
-    except NameError:
-        raise NameError("Kaggle Download failed!")
     except Exception as e:
-        #print(e)
-        #traceback.print_exc()
-        raise Exception
+        raise RuntimeError(
+                "Kaggle download failed. Check KAGGLE_USERNAME / KAGGLE_KEY, network access "
+                "and that kagglehub is installed.") from e
 
     print("Kaggle Ingestion Complete!")
 

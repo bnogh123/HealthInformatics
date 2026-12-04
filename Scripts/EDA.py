@@ -40,12 +40,12 @@ def schema_documentation_null_analysis():
 
 def deduplication():
     # minuteSleep has 525 exact duplicate rows, so you need drop_duplicates() in Ingestion.py or the PK will reject them
-    df1 = pd.read_csv('ingested_data_1/s1_minuteSleep_merged.csv')
+    df1 = pd.read_csv(folder_path / 's1_minuteSleep_merged.csv')
     df1 = df1.drop_duplicates()
-    df1.to_csv('ingested_data_1/s1_minuteSleep_merged.csv', index=False)
-    df2 = pd.read_csv('ingested_data_1/s2_minuteSleep_merged.csv')
+    df1.to_csv(folder_path / 's1_minuteSleep_merged.csv', index=False)
+    df2 = pd.read_csv(folder_path / 's2_minuteSleep_merged.csv')
     df2 = df2.drop_duplicates()
-    df2.to_csv('ingested_data_1/s2_minuteSleep_merged.csv', index=False)
+    df2.to_csv(folder_path / 's2_minuteSleep_merged.csv', index=False)
     
 
 # type casting
@@ -67,12 +67,12 @@ def type_casting():
 # drop the fat column in both s1 and s2 -- its not necessary when there are only four collected values in total
 # it's most likely missing MNAR, so we could also replace the null values with a "missingness" value or perform sensitivity analysis
 def imputation():
-    df1 = pd.read_csv('ingested_data_1/s1_weightLogInfo_merged.csv')
-    df2 = pd.read_csv('ingested_data_1/s2_weightLogInfo_merged.csv')
+    df1 = pd.read_csv(folder_path / 's1_weightLogInfo_merged.csv')
+    df2 = pd.read_csv(folder_path / 's2_weightLogInfo_merged.csv')
     df1 = df1.drop(columns=['Fat'], errors="ignore")
     df2 = df2.drop(columns=['Fat'], errors="ignore")
-    df1.to_csv('ingested_data_1/s1_weightLogInfo_merged.csv', index=False)
-    df2.to_csv('ingested_data_1/s2_weightLogInfo_merged.csv', index=False)
+    df1.to_csv(folder_path / 's1_weightLogInfo_merged.csv', index=False)
+    df2.to_csv(folder_path / 's2_weightLogInfo_merged.csv', index=False)
 
 def merge_wide_narrow(narrow_path, wide_path, value_col):
     # narrow: Id, ActivityMinute, <value_col>
