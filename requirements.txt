@@ -1,5 +1,6 @@
 # Python libraries for the Fitbit health data pipeline
-# install everything with:  pip install -r requirements.txt   
+# Requires Python 3.10+ (EDA.py uses `match`)
+# install everything with:  pip install -r requirements.txt
 
 # data processing
 pandas>=2.2
@@ -11,9 +12,19 @@ matplotlib>=3.8
 # data download from Kaggle (Automated_Ingestion.py)
 kagglehub>=0.3
 
+# MySQL load (load_to_mysql.py)
+pymysql>=1.1
+sqlalchemy>=2.0
+cryptography>=42.0        # PyMySQL needs this for MySQL 8 caching_sha2_password / SSL logins
+python-dotenv>=1.0        # config.py reads .env
+
+# Lakehouse export (export_to_lakehouse.py)
+pyarrow>=15.0             # Parquet writing (pandas.to_parquet)
+databricks-sdk>=0.30      # upload to Unity Catalog Volume, trigger Lakeflow Job
+
+# dashboard (BI/ Streamlit app reading the Gold tables)
+streamlit>=1.35
+databricks-sql-connector>=3.0
+
 # unit tests
 pytest>=8.0
-
-# MySQL connection from Python - (unless loading MySQL with pymysql + SQLAlchemy)
-# pymysql>=1.1
-# sqlalchemy>=2.0
