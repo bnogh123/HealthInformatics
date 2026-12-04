@@ -1,0 +1,19 @@
+# Python libraries for the Fitbit health data pipeline
+# install everything with:  pip install -r requirements.txt   
+
+# data processing
+pandas>=2.2
+numpy>=1.26
+
+# charts (EDA)
+matplotlib>=3.8
+
+# data download from Kaggle (Automated_Ingestion.py)
+kagglehub>=0.3
+
+# unit tests
+pytest>=8.0
+
+# MySQL connection from Python - (unless loading MySQL with pymysql + SQLAlchemy)
+# pymysql>=1.1
+# sqlalchemy>=2.0
