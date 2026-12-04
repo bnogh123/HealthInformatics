@@ -43,7 +43,7 @@ def deduplication():
     df1 = df1.drop_duplicates()
     df1.to_csv('ingested_data_1/s1_minuteSleep_merged.csv', index=False)
     df2 = pd.read_csv('ingested_data_1/s2_minuteSleep_merged.csv')
-    df2 = df1.drop_duplicates()
+    df2 = df2.drop_duplicates()
     df2.to_csv('ingested_data_1/s2_minuteSleep_merged.csv', index=False)
     
 
