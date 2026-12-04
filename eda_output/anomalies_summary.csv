@@ -1,0 +1,7 @@
+check,flagged,out_of,pct
+"Non-wear days (0 steps, 1,440 sedentary min)",122,1373,8.886
+Heart rate outside 40-200 bpm,50,3614915,0.001
+Daily steps IQR outliers,19,1251,1.519
+Daily calories IQR outliers,15,1251,1.199
+Sleep under 2 hours,15,410,3.659
+Sleep over 12 hours,4,410,0.976

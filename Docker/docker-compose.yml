@@ -40,6 +40,7 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in Docker/.env}
       MYSQL_HOST: db
+      MYSQL_PORT: ${MYSQL_PORT:-3306} 
     volumes:
       - ..:/work:ro          # repo root: Scripts/DDL.sql, Scripts/DML.sql, ingested_data_1/
     working_dir: /work

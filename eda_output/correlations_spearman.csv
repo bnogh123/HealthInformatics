@@ -1,0 +1,7 @@
+,TotalSteps,Calories,VeryActiveMinutes,SedentaryMinutes,TotalMinutesAsleep,RestingHR
+TotalSteps,1.0,0.509,0.73,-0.298,-0.225,-0.042
+Calories,0.509,1.0,0.49,-0.061,-0.039,-0.134
+VeryActiveMinutes,0.73,0.49,1.0,-0.163,-0.23,-0.196
+SedentaryMinutes,-0.298,-0.061,-0.163,1.0,-0.568,0.385
+TotalMinutesAsleep,-0.225,-0.039,-0.23,-0.568,1.0,-0.055
+RestingHR,-0.042,-0.134,-0.196,0.385,-0.055,1.0

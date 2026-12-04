@@ -23,4 +23,4 @@ echo "==> Loading data + validation + analytics (Scripts/DML.sql)"
 "${MYSQL[@]}" < Scripts/DML.sql
 
 echo
-echo "Done. Connect with:  mysql -h 127.0.0.1 -P \${MYSQL_PORT:-3306} -u root -p fitbit"
+echo "Done. Connect with:  mysql -h 127.0.0.1 -P ${MYSQL_PORT:-3306} -u root -p fitbit"
