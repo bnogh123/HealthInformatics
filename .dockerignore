@@ -1,0 +1,12 @@
+.git
+.github
+.env
+Docker/.env
+ingested_data*/
+eda_output/
+Docs/
+Video/
+*.zip
+*.png
+__pycache__/
+*.pyc

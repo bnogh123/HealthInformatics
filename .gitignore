@@ -1,0 +1,17 @@
+# generated data (regenerate with the pipeline)
+ingested_data/
+ingested_data_1/
+
+# secrets and local config
+.env
+Docker/.env
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# OS/editor
+.DS_Store
+.idea/
+.vscode/

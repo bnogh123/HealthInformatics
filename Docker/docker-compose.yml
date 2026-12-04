@@ -1,0 +1,79 @@
+# Run from the Docker/ folder:   cd Docker && cp .env.example .env
+#
+#   docker compose run --rm pipeline      # download -> clean -> EDA   (writes ../ingested_data_1, ../eda_output)
+#   docker compose up -d db               # start MySQL
+#   docker compose run --rm loader        # DDL.sql + DML.sql
+#   docker compose down                   # stop (add -v to also delete the database volume)
+
+name: healthinformatics
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: fitbit-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in Docker/.env (copy .env.example)}
+    # local_infile is required by LOAD DATA LOCAL INFILE in DML.sql
+    command:
+      - --local-infile=1
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      # bound to localhost only: this is health data, don't expose it on the network
+      - "127.0.0.1:${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+
+  loader:
+    image: mysql:8.0
+    profiles: ["load"]
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Set MYSQL_ROOT_PASSWORD in Docker/.env}
+      MYSQL_HOST: db
+    volumes:
+      - ..:/work:ro          # repo root: Scripts/DDL.sql, Scripts/DML.sql, ingested_data_1/
+    working_dir: /work
+    entrypoint: ["bash", "/work/Docker/load_db.sh"]
+
+  pipeline:
+    build:
+      context: ..
+      dockerfile: Docker/Dockerfile
+    image: healthinformatics-pipeline
+    profiles: ["pipeline"]
+    env_file: .env           # KAGGLE_USERNAME / KAGGLE_KEY for kagglehub
+    volumes:
+      - ../ingested_data_1:/app/ingested_data_1
+      - ../eda_output:/app/eda_output
+      - kaggle_cache:/root/.cache/kagglehub    # avoids re-downloading ~600 MB each run
+      # Alternative to env vars: mount your Kaggle token instead
+      # - ${HOME}/.kaggle:/root/.kaggle:ro
+
+  # --- Add once BI/app.py exists -------------------------------------------
+  # dashboard:
+  #   build:
+  #     context: ..
+  #     dockerfile: Docker/Dockerfile
+  #   profiles: ["dashboard"]
+  #   depends_on:
+  #     db: { condition: service_healthy }
+  #   environment:
+  #     MYSQL_HOST: db
+  #     MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+  #   ports: ["8501:8501"]
+  #   entrypoint: ["streamlit", "run", "BI/app.py", "--server.address=0.0.0.0"]
+  #   (also add streamlit + pymysql + sqlalchemy to requirements.txt)
+
+volumes:
+  mysql_data:
+  kaggle_cache:

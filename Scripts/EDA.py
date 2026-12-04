@@ -6,8 +6,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 import os
+import re
 import argparse
-import regex as re
 
 folder_path = Path("ingested_data_1/")
 
@@ -74,14 +74,14 @@ def imputation():
     df2.to_csv('ingested_data_1/s2_weightLogInfo_merged.csv', index=False)
 
 def merge_wide_narrow(narrow_path, wide_path, value_col):
-    # narrow: Id, ActivityMinute, <value_col>   (+ 'session' from ingestion)
-    narrow = pd.read_csv(narrow_path)
+    # narrow: Id, ActivityMinute, <value_col>
+    narrow = pd.read_csv(narrow_path, usecols=["Id", "ActivityMinute", value_col])
     narrow["ActivityMinute"] = pd.to_datetime(narrow["ActivityMinute"], format="%m/%d/%Y %I:%M:%S %p")
-    narrow = narrow[["Id", "ActivityMinute", value_col]]
 
-    # wide: Id, ActivityHour, <value_col>00 ... <value_col>59  (+ 'session')
+    # wide: Id, ActivityHour, <value_col>00 ... <value_col>59  ->  one row per minute
     wide = pd.read_csv(wide_path)
     wide["ActivityHour"] = pd.to_datetime(wide["ActivityHour"], format="%m/%d/%Y %I:%M:%S %p")
+    # only the <value_col>00..59 columns are minutes; ingestion also appended a 'session' column
     minute_cols = [c for c in wide.columns if re.fullmatch(rf"{value_col}\d{{2}}", c)]
     long = wide.melt(id_vars=["Id", "ActivityHour"], value_vars=minute_cols,
                      var_name="minute", value_name=value_col)
@@ -89,19 +89,19 @@ def merge_wide_narrow(narrow_path, wide_path, value_col):
         long["minute"].str[len(value_col):].astype(int), unit="m")
     long = long[["Id", "ActivityMinute", value_col]]
 
-    return (pd.concat([narrow, long], ignore_index=True)
-              .drop_duplicates(["Id", "ActivityMinute"])
-              .sort_values(["Id", "ActivityMinute"], ignore_index=True))
+    # stack, then keep one row per (Id, ActivityMinute)
+    return (pd.concat([narrow, long], ignore_index=True).drop_duplicates(["Id", "ActivityMinute"]).sort_values(["Id", "ActivityMinute"], ignore_index=True))
 
 def merge_all():
-    calories = merge_wide_narrow("ingested_data_1/s2_minuteCaloriesNarrow_merged.csv", "ingested_data_1/s2_minuteCaloriesWide_merged.csv", "Calories") # error
-    intensities = merge_wide_narrow("ingested_data_1/s2_minuteIntensitiesNarrow_merged.csv", "ingested_data_1/s2_minuteIntensitiesWide_merged.csv", "Intensity")
-    steps = merge_wide_narrow("ingested_data_1/s2_minuteStepsNarrow_merged.csv", "ingested_data_1/s2_minuteStepsWide_merged.csv", "Steps")
+    f = lambda name: folder_path / f"s2_{name}_merged.csv"
+    calories = merge_wide_narrow(f("minuteCaloriesNarrow"), f("minuteCaloriesWide"), "Calories")
+    intensities = merge_wide_narrow(f("minuteIntensitiesNarrow"), f("minuteIntensitiesWide"), "Intensity")
+    steps = merge_wide_narrow(f("minuteStepsNarrow"), f("minuteStepsWide"), "Steps")
     for df in (calories, intensities, steps):
         df["session_id"] = 2
-    calories.to_csv("ingested_data_1/s2_minuteCaloriesNarrow_merged.csv", index=False)
-    intensities.to_csv("ingested_data_1/s2_minuteIntensitiesNarrow_merged.csv", index=False)
-    steps.to_csv("ingested_data_1/s2_minuteStepsNarrow_merged.csv", index=False)
+    calories.to_csv(f("minuteCaloriesNarrow"), index=False)
+    intensities.to_csv(f("minuteIntensitiesNarrow"), index=False)
+    steps.to_csv(f("minuteStepsNarrow"), index=False)
 
 
 # statistical anomalies
