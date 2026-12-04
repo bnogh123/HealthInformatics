@@ -581,6 +581,7 @@ FROM DailySteps ds
 JOIN DailyActivity da ON da.participantID = ds.participantID AND da.ActivityDate = ds.ActivityDay
 WHERE da.TotalSteps <> ds.StepTotal;
 
+
 -- =====================================================================
 -- PART 3: ANALYTICAL QUERIES (aggregations + window functions)
 -- =====================================================================

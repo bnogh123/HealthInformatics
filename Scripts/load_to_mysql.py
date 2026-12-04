@@ -13,6 +13,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.engine import URL
 import config
 
+""" LOCAL VERSION
 def make_engine():
     # No database in the URL: DDL.sql does CREATE DATABASE + USE fitbit.
     url = URL.create(
@@ -26,7 +27,16 @@ def make_engine():
         url,
         connect_args={"local_infile": 1, "charset": "utf8mb4"},
         pool_pre_ping=True,
-    )
+    )"""
+
+def make_engine():
+    url = URL.create("mysql+pymysql", username=config.DB_USER,
+                     password=config.DB_PASSWORD, host=config.DB_HOST,
+                     port=config.DB_PORT)
+    connect_args = {"local_infile": 1, "charset": "utf8mb4"}
+    if config.MYSQL_SSL_CA:
+        connect_args["ssl"] = {"ca": config.MYSQL_SSL_CA}
+    return create_engine(url, connect_args=connect_args, pool_pre_ping=True)
 
 def split_statements(sql: str):
     sql = re.sub(r"--[^\n]*", "", sql)
