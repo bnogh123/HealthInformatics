@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from pathlib import Path
 import os
 import argparse
+import regex as re
 
 folder_path = Path("ingested_data_1/")
 
@@ -73,25 +74,29 @@ def imputation():
     df2.to_csv('ingested_data_1/s2_weightLogInfo_merged.csv', index=False)
 
 def merge_wide_narrow(narrow_path, wide_path, value_col):
-    # narrow: Id, ActivityMinute, <value_col>
+    # narrow: Id, ActivityMinute, <value_col>   (+ 'session' from ingestion)
     narrow = pd.read_csv(narrow_path)
     narrow["ActivityMinute"] = pd.to_datetime(narrow["ActivityMinute"], format="%m/%d/%Y %I:%M:%S %p")
+    narrow = narrow[["Id", "ActivityMinute", value_col]]
 
-    # wide: Id, ActivityHour, <value_col>00 ... <value_col>59  ->  one row per minute
+    # wide: Id, ActivityHour, <value_col>00 ... <value_col>59  (+ 'session')
     wide = pd.read_csv(wide_path)
     wide["ActivityHour"] = pd.to_datetime(wide["ActivityHour"], format="%m/%d/%Y %I:%M:%S %p")
-    long = wide.melt(id_vars=["Id", "ActivityHour"], var_name="minute", value_name=value_col)
+    minute_cols = [c for c in wide.columns if re.fullmatch(rf"{value_col}\d{{2}}", c)]
+    long = wide.melt(id_vars=["Id", "ActivityHour"], value_vars=minute_cols,
+                     var_name="minute", value_name=value_col)
     long["ActivityMinute"] = long["ActivityHour"] + pd.to_timedelta(
         long["minute"].str[len(value_col):].astype(int), unit="m")
     long = long[["Id", "ActivityMinute", value_col]]
 
-    # stack, then keep one row per (Id, ActivityMinute)
-    return (pd.concat([narrow, long], ignore_index=True).drop_duplicates(["Id", "ActivityMinute"]).sort_values(["Id", "ActivityMinute"], ignore_index=True))
+    return (pd.concat([narrow, long], ignore_index=True)
+              .drop_duplicates(["Id", "ActivityMinute"])
+              .sort_values(["Id", "ActivityMinute"], ignore_index=True))
 
 def merge_all():
-    calories = merge_wide_narrow("s2_minuteCaloriesNarrow_merged.csv", "s2_minuteCaloriesWide_merged.csv", "Calories")
-    intensities = merge_wide_narrow("s2_minuteIntensitiesNarrow_merged.csv", "s2_minuteIntensitiesWide_merged.csv", "Intensity")
-    steps = merge_wide_narrow("s2_minuteStepsNarrow_merged.csv", "s2_minuteStepsWide_merged.csv", "Steps")
+    calories = merge_wide_narrow("ingested_data_1/s2_minuteCaloriesNarrow_merged.csv", "ingested_data_1/s2_minuteCaloriesWide_merged.csv", "Calories") # error
+    intensities = merge_wide_narrow("ingested_data_1/s2_minuteIntensitiesNarrow_merged.csv", "ingested_data_1/s2_minuteIntensitiesWide_merged.csv", "Intensity")
+    steps = merge_wide_narrow("ingested_data_1/s2_minuteStepsNarrow_merged.csv", "ingested_data_1/s2_minuteStepsWide_merged.csv", "Steps")
     for df in (calories, intensities, steps):
         df["session_id"] = 2
     calories.to_csv("ingested_data_1/s2_minuteCaloriesNarrow_merged.csv", index=False)
