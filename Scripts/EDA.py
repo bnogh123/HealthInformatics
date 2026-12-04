@@ -8,8 +8,9 @@ from pathlib import Path
 import os
 import re
 import argparse
+import config
 
-folder_path = Path("ingested_data_1/")
+folder_path = config.DATA_DIR
 
 def parse():
     parser = argparse.ArgumentParser(description="Process some files.")
@@ -117,7 +118,7 @@ def load_table(name, time_col):
     df = pd.concat(parts, ignore_index=True)
     fmt = "%m/%d/%Y" if name in ("dailyActivity",) else "%m/%d/%Y %I:%M:%S %p"
     df[time_col] = pd.to_datetime(df[time_col], format=fmt)
-    return df.sort_values("session_id").drop_duplicates(["Id", time_col], keep="last")
+    return df.sort_values("session_id").drop_duplicates(["Id", time_col], keep="first")
 
 
 # one row per participant-day: activity + sleep + resting heart rate 

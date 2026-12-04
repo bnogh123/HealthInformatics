@@ -4,10 +4,11 @@ from datetime import datetime
 from pathlib import Path
 import kagglehub
 import pandas as pd
+import config
 from kagglehub.exceptions import KaggleApiHTTPError
 
 KAGGLE_DATASET = "arashnic/fitbit"
-OUTPUT_DIR = Path("ingested_data")
+OUTPUT_DIR = config.DATA_DIR
 DATE_RE = re.compile(r"\d{1,2}\.\d{1,2}\.\d{2}")
 
 def find_dates(path):
@@ -65,11 +66,11 @@ def main():
                 session_df.loc[len(session_df)] = new_row
             new_participant_ids = df[~df['Id'].isin(participant_df['Id'])][['Id']].drop_duplicates()
             participant_df = pd.concat([participant_df, new_participant_ids], ignore_index=True)
-            output_path = Path("ingested_data_1") / f"s{session_num}_{file_name}"
+            output_path = config.DATA_DIR / f"s{session_num}_{file_name}"
             output_path.parent.mkdir(parents=True, exist_ok=True)
             df.to_csv(output_path, index=False)
-        output_path = Path("ingested_data_1") / "session"
-        session_df.to_csv(output_path, index=False)
+        output_path = config.DATA_DIR / "session"
+        session_df.to_csv(output_path, index=False) # ig write to the cloud mysql directly?
     except KeyError:
         traceback.print_exc()
         raise KeyError("Dictionary assignment incorrect")

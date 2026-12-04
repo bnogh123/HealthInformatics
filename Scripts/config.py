@@ -21,3 +21,5 @@ DB_USER = os.getenv("MYSQL_USER", "root")
 DB_PASSWORD = os.environ["MYSQL_PASSWORD"]      # no default on purpose
 DB_NAME = os.getenv("MYSQL_DATABASE", "fitbit")
 MYSQL_SSL_CA = os.getenv("MYSQL_SSL_CA") 
+
+DATABRICKS_CATALOG = os.getenv("DATABRICKS_CATALOG", "workspace")
