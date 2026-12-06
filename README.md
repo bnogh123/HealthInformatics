@@ -2,6 +2,15 @@
 
 An end-to-end cloud data engineering project built on the [Fitbit Fitness Tracker dataset](https://www.kaggle.com/datasets/arashnic/fitbit). It covers data ingestion, profiling and cleaning, relational storage, cloud warehousing, containerized deployment, and automated testing.
 
+Preliminary Reproduction Steps (need to update):
+1. Run requirements.txt
+2. Run run_pipeline.sh
+3. Run Scripts/databricks/setup.py
+4. Run Scripts/export_to_lakehouse.py
+5. Run medallion scripts
+
+
+
 ## Table of Contents
 
 1. [Technology Stack](#technology-stack)
