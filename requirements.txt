@@ -2,6 +2,8 @@
 # Requires Python 3.10+ (EDA.py uses `match`)
 # install everything with:  pip install -r requirements.txt
 
+pip install dotenv
+
 # data processing
 pandas>=2.2
 numpy>=1.26

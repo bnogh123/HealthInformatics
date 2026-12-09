@@ -16,6 +16,7 @@ case "${1:-all}" in
             run EDA.py eda
             run EDA.py clean
             run load_to_mysql.py
-            run validate_mysql.py ;;
+            run validate_mysql.py 
+            run export_to_lakehouse.py;;
   *)        echo "usage: $0 [all|ingest|profile|clean|load|validate|export]" >&2; exit 2 ;;
 esac
