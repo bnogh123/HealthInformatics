@@ -22,10 +22,11 @@ st.set_page_config(page_title="Fitbit Wellness Insights", page_icon=":bar_chart:
 @st.cache_data(ttl=600, show_spinner="Loading Gold tables...")
 def load(live: bool) -> dict[str, pd.DataFrame]:
     tables = {t: db.load_table(t, live) for t in db.GOLD_TABLES}
-    for t in tables.values():
-        t.drop(columns=["_gold_loaded_at"], errors="ignore", inplace=True)
+    for name, t in tables.items():
+        t = t.drop(columns=["_gold_loaded_at"], errors="ignore")
         if "participant_id" in t:
             t["participant_id"] = t["participant_id"].astype(str)   # IDs are labels, not numbers
+        tables[name] = t
     tables["agg_daily_trends"]["activity_date"] = pd.to_datetime(tables["agg_daily_trends"]["activity_date"])
     tables["agg_weekly_activity"]["week_start"] = pd.to_datetime(tables["agg_weekly_activity"]["week_start"])
     return tables

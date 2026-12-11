@@ -1,0 +1,11 @@
+# CI lint: real errors only (syntax errors, undefined names), not style.
+line-length = 120
+extend-exclude = ["ingested_data_1", ".venv"]
+
+[lint]
+select = ["E9", "F"]
+ignore = ["F401", "F811"]          # unused / duplicate imports are harmless here
+
+[lint.per-file-ignores]
+# Databricks notebooks use spark, dbutils and display, which the platform injects at runtime.
+"Scripts/databricks/*.py" = ["F821"]

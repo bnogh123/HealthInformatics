@@ -1,4 +1,4 @@
-# Pipeline image: ingestion (kagglehub) -> cleaning -> EDA.
+# One image for the pipeline (ingestion -> cleaning -> EDA) and the Streamlit dashboard (BI/).
 # Build context is the REPO ROOT (see docker-compose.yml), so paths below are repo-relative.
 FROM python:3.12-slim
 
@@ -13,6 +13,7 @@ COPY requirements.txt ./
 RUN pip install -r requirements.txt regex
 
 COPY Scripts/ Scripts/
+COPY BI/ BI/
 COPY Docker/run_pipeline.sh Docker/run_pipeline.sh
 
 # The scripts read/write relative paths (ingested_data_1/, eda_output/) under /app;

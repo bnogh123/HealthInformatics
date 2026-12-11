@@ -60,20 +60,21 @@ services:
       # Alternative to env vars: mount your Kaggle token instead
       # - ${HOME}/.kaggle:/root/.kaggle:ro
 
-  # --- Add once BI/app.py exists -------------------------------------------
-  # dashboard:
-  #   build:
-  #     context: ..
-  #     dockerfile: Docker/Dockerfile
-  #   profiles: ["dashboard"]
-  #   depends_on:
-  #     db: { condition: service_healthy }
-  #   environment:
-  #     MYSQL_HOST: db
-  #     MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
-  #   ports: ["8501:8501"]
-  #   entrypoint: ["streamlit", "run", "BI/app.py", "--server.address=0.0.0.0"]
-  #   (also add streamlit + pymysql + sqlalchemy to requirements.txt)
+  # Streamlit dashboard. Reads the Databricks Gold tables when DATABRICKS_HOST / DATABRICKS_TOKEN /
+  # DATABRICKS_HTTP_PATH are set in the repo-root .env; otherwise it shows the CSV snapshot in BI/sample_data/.
+  #   docker compose --profile dashboard up --build dashboard     -> http://localhost:8501
+  dashboard:
+    build:
+      context: ..
+      dockerfile: Docker/Dockerfile
+    image: healthinformatics-pipeline
+    profiles: ["dashboard"]
+    env_file:
+      - path: ../.env
+        required: false
+    ports:
+      - "127.0.0.1:8501:8501"
+    entrypoint: ["streamlit", "run", "BI/app.py", "--server.address=0.0.0.0", "--server.headless=true"]
 
 volumes:
   mysql_data:

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")"
 
 run() { local script="$1"; shift; echo "==> python Scripts/${script} $*"; python "Scripts/${script}" "$@"; }
 
